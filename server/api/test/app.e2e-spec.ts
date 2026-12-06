@@ -58,6 +58,11 @@ describe('Nightlife API (e2e)', () => {
     await http.get('/api/v1/health').expect(200);
   });
 
+  it('returns JSON errors through the global filter', async () => {
+    const res = await http.get('/api/v1/does-not-exist').expect(404);
+    expect(res.body.statusCode).toBe(404);
+  });
+
   it('rejects under-age sign-ups and duplicate emails', async () => {
     await http
       .post('/api/v1/auth/register')

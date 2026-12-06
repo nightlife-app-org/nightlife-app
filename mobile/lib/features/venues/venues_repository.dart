@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/api/page.dart';
+import '../../core/location.dart';
 import 'venue.dart';
 
 class VenuesRepository {
@@ -13,6 +14,8 @@ class VenuesRepository {
   Future<Page<Venue>> list({
     String? query,
     List<String> genres = const [],
+    LatLngPoint? near,
+    double radiusKm = 25,
     String? cursor,
     int limit = 30,
   }) async {
@@ -24,6 +27,11 @@ class VenuesRepository {
           'cursor': ?cursor,
           if (query != null && query.isNotEmpty) 'q': query,
           if (genres.isNotEmpty) 'genres': genres.join(','),
+          if (near != null) ...{
+            'lat': near.latitude,
+            'lng': near.longitude,
+            'radiusKm': radiusKm,
+          },
         },
       );
       return Page.fromJson(res.data!, Venue.fromJson);
@@ -47,17 +55,23 @@ final venuesRepositoryProvider = Provider(
 );
 
 class ExploreFilter {
-  const ExploreFilter({this.query = '', this.genre});
+  const ExploreFilter({this.query = '', this.genre, this.near});
   final String query;
   final String? genre;
+
+  /// When set, results are limited to 25 km and sorted by distance.
+  final LatLngPoint? near;
 
   ExploreFilter copyWith({
     String? query,
     String? genre,
     bool clearGenre = false,
+    LatLngPoint? near,
+    bool clearNear = false,
   }) => ExploreFilter(
     query: query ?? this.query,
     genre: clearGenre ? null : (genre ?? this.genre),
+    near: clearNear ? null : (near ?? this.near),
   );
 }
 
@@ -74,6 +88,24 @@ class ExploreFilterController extends Notifier<ExploreFilter> {
   void toggleGenre(String g) => state = state.genre == g
       ? state.copyWith(clearGenre: true)
       : state.copyWith(genre: g);
+
+  void setNear(LatLngPoint? p) => state = p == null
+      ? state.copyWith(clearNear: true)
+      : state.copyWith(near: p);
+}
+
+enum ExploreView { list, map }
+
+final exploreViewProvider =
+    NotifierProvider<ExploreViewController, ExploreView>(
+      ExploreViewController.new,
+    );
+
+class ExploreViewController extends Notifier<ExploreView> {
+  @override
+  ExploreView build() => ExploreView.list;
+  void toggle() =>
+      state = state == ExploreView.list ? ExploreView.map : ExploreView.list;
 }
 
 final exploreVenuesProvider = FutureProvider.autoDispose<List<Venue>>((
@@ -82,7 +114,7 @@ final exploreVenuesProvider = FutureProvider.autoDispose<List<Venue>>((
   final f = ref.watch(exploreFilterProvider);
   final page = await ref
       .watch(venuesRepositoryProvider)
-      .list(query: f.query, genres: [?f.genre]);
+      .list(query: f.query, genres: [?f.genre], near: f.near, limit: 100);
   return page.items;
 });
 

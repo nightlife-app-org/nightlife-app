@@ -30,6 +30,11 @@ export const envSchema = z.object({
     .default(60 * 60 * 24 * 30),
   MIN_AGE: z.coerce.number().int().min(0).default(18),
   SWAGGER_ENABLED: bool.optional(),
+  SENTRY_DSN: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.url().optional(),
+  ),
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
   THROTTLE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
 });

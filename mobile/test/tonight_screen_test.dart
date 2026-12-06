@@ -17,14 +17,19 @@ Event _event(String id, String title, {required DateTime start}) => Event(
   currency: 'USD',
 );
 
-Widget _app(List<Event> tonight, {List<Event> upcoming = const []}) =>
-    ProviderScope(
-      overrides: [
-        tonightEventsProvider.overrideWith((ref) async => tonight),
-        upcomingEventsProvider.overrideWith((ref) async => upcoming),
-      ],
-      child: MaterialApp(theme: ThemeData.dark(), home: const TonightScreen()),
-    );
+Widget _app(
+  List<Event> tonight, {
+  List<Event> upcoming = const [],
+  DateTime? cachedAt,
+}) => ProviderScope(
+  overrides: [
+    tonightEventsProvider.overrideWith(
+      (ref) async => TonightFeed(tonight, cachedAt: cachedAt),
+    ),
+    upcomingEventsProvider.overrideWith((ref) async => upcoming),
+  ],
+  child: MaterialApp(theme: ThemeData.dark(), home: const TonightScreen()),
+);
 
 void main() {
   testWidgets('shows tonight and coming-up events', (tester) async {
@@ -65,6 +70,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('LIVE NOW'), findsOneWidget);
+  });
+
+  testWidgets('flags a feed served from the offline cache', (tester) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      _app([
+        _event('1', 'Cached Party', start: now.add(const Duration(hours: 2))),
+      ], cachedAt: now.subtract(const Duration(hours: 1))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You\'re offline'), findsOneWidget);
+    expect(find.text('Cached Party'), findsOneWidget);
   });
 
   testWidgets('shows an empty state on a quiet night', (tester) async {

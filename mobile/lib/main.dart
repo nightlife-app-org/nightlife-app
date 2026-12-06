@@ -1,24 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/api/api_client.dart';
 import 'core/auth/auth_controller.dart';
+import 'core/config.dart';
 import 'core/theme/app_theme.dart';
 import 'router.dart';
 
-void main() {
-  runApp(
-    ProviderScope(
-      overrides: [
-        // When a token refresh fails, drop the app to signed-out.
-        sessionExpiredProvider.overrideWith(
-          (ref) =>
-              () => ref.read(authControllerProvider.notifier).sessionExpired(),
-        ),
-      ],
-      child: const NightlifeApp(),
-    ),
+Future<void> main() async {
+  final app = ProviderScope(
+    overrides: [
+      // When a token refresh fails, drop the app to signed-out.
+      sessionExpiredProvider.overrideWith(
+        (ref) =>
+            () => ref.read(authControllerProvider.notifier).sessionExpired(),
+      ),
+    ],
+    child: const NightlifeApp(),
   );
+
+  // Error tracking is opt-in per build: --dart-define=SENTRY_DSN=...
+  if (AppConfig.sentryDsn.isEmpty) {
+    runApp(app);
+    return;
+  }
+  await SentryFlutter.init((options) {
+    options
+      ..dsn = AppConfig.sentryDsn
+      ..environment = AppConfig.environment
+      ..tracesSampleRate = 0.2
+      // No IPs, cookies or request bodies leave the device.
+      ..sendDefaultPii = false;
+  }, appRunner: () => runApp(SentryWidget(child: app)));
 }
 
 class NightlifeApp extends ConsumerWidget {
