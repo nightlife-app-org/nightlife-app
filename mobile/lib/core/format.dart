@@ -24,6 +24,14 @@ abstract final class Fmt {
     return 'From ${f.format(amount)}';
   }
 
+  /// An exact amount, e.g. a ticket price or order total.
+  static String money(double amount, String currency) {
+    if (amount == 0) return 'Free';
+    final f = NumberFormat.simpleCurrency(name: currency);
+    if (amount == amount.roundToDouble()) f.maximumFractionDigits = 0;
+    return f.format(amount);
+  }
+
   static String distance(int? meters) {
     if (meters == null) return '';
     if (meters < 1000) return '$meters m';

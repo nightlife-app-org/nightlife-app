@@ -1,10 +1,12 @@
-// Seeds an admin, a venue owner and sample venues/events in Asunción.
+// Seeds an admin, a venue owner and sample venues, events and ticket tiers
+// in Asunción.
 //   npm run build && npm run seed
 import '../load-env.js';
 import { DataSource } from 'typeorm';
 import { hashPassword } from '../auth/password.js';
 import { validateEnv } from '../config/env.js';
 import { Event } from '../events/event.entity.js';
+import { TicketTier } from '../ticketing/entities/ticket-tier.entity.js';
 import { User } from '../users/user.entity.js';
 import { VenueMember } from '../venues/entities/venue-member.entity.js';
 import { VenueOpeningHours } from '../venues/entities/venue-opening-hours.entity.js';
@@ -115,7 +117,7 @@ for (const v of venues) {
       const startsAt = new Date();
       startsAt.setUTCDate(startsAt.getUTCDate() + d * 2);
       startsAt.setUTCHours(2, 0, 0, 0); // 23:00 in Asunción (UTC-3)
-      await tx.save(
+      const event = await tx.save(
         tx.create(Event, {
           venueId: venue.id,
           title: `${v.name} ${['Opening Night', 'Saturday Session', 'Late Edition'][d]}`,
@@ -129,6 +131,39 @@ for (const v of venues) {
           status: 'published',
         }),
       );
+      // A free guest list works with no payment setup. Paid tiers need the
+      // venue to finish Stripe payout onboarding first.
+      await tx.save([
+        tx.create(TicketTier, {
+          eventId: event.id,
+          name: 'Guest list',
+          description: 'Free entry before 00:30.',
+          price: '0.00',
+          currency: 'PYG',
+          capacity: 100,
+          maxPerOrder: 2,
+          sortOrder: 0,
+        }),
+        tx.create(TicketTier, {
+          eventId: event.id,
+          name: 'General admission',
+          price: '50000.00',
+          currency: 'PYG',
+          capacity: 300,
+          maxPerOrder: 6,
+          sortOrder: 1,
+        }),
+        tx.create(TicketTier, {
+          eventId: event.id,
+          name: 'VIP',
+          description: 'Fast-track entry and balcony access.',
+          price: '150000.00',
+          currency: 'PYG',
+          capacity: 40,
+          maxPerOrder: 4,
+          sortOrder: 2,
+        }),
+      ]);
     }
   });
   console.log(`Seeded ${v.name}`);
