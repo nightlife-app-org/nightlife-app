@@ -65,6 +65,9 @@ cd mobile && flutter analyze && flutter test
 | POST | `/api/v1/orders/:id/refund` | Venue owner or admin (refunds, voids tickets, restocks) |
 | GET | `/api/v1/me/tickets` | Signed in (QR codes) |
 | POST, GET | `/api/v1/events/:eventId/check-ins`, `/events/:eventId/door-stats` | Venue staff at the door |
+| GET | `/api/v1/events/:eventId/door-list` | Venue staff. Hashed codes for offline scanning |
+| POST | `/api/v1/events/:eventId/check-ins/sync` | Venue staff. Uploads scans made offline |
+| GET | `/api/v1/venues/:id/manage/events?scope=upcoming\|past` | Venue staff. All events incl. drafts, with sold, checked-in and revenue |
 | GET, POST | `/api/v1/venues/:id/payouts`, `/venues/:id/payouts/onboarding` | Venue owners (Stripe Connect Express) |
 | POST | `/api/v1/webhooks/stripe` | Stripe only (signature checked) |
 | GET | `/api/v1/health` | Public |
@@ -79,6 +82,10 @@ cd mobile && flutter analyze && flutter test
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | API env | Paid tickets. Use test-mode keys (`sk_test_`, `whsec_`) until launch; empty = only free tickets |
 | `PLATFORM_FEE_PERCENT`, `ORDER_HOLD_MINUTES` | API env | Service fee added on top of the ticket price (default 5%), and how long unpaid orders hold stock (min 30, Stripe's floor) |
 | `PUBLIC_API_URL`, `APP_SCHEME` | API env | Where Stripe sends the browser back, and the deep link (`nightlife://app/...`) those pages open |
+
+### Venue tools
+
+Owners and staff get a **Venue tools** entry in Profile: their venues, payout setup, events with sales and door counts, new events (saved as drafts), ticket types, and a **door scanner**. The scanner checks each QR with the server and, when signal drops, keeps working from a downloaded door list that only holds SHA-256 hashes of ticket codes (a lost door phone can't be used to make tickets). Offline scans are queued on the device and uploaded when the connection returns. If two offline doors let the same ticket in, the scanner says so after sync.
 
 ### Ticketing
 

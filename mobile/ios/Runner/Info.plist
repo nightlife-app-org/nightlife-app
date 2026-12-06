@@ -19,6 +19,8 @@
 	<array>
 		<string>https</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan ticket QR codes at the door.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to show clubs and events near you.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

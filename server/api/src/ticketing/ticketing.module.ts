@@ -19,6 +19,7 @@ import { ReturnPagesController } from './return-pages.controller.js';
 import { TicketingController } from './ticketing.controller.js';
 import { TicketsService } from './tickets.service.js';
 import { TiersService } from './tiers.service.js';
+import { VenueToolsService } from './venue-tools.service.js';
 import { WebhooksController } from './webhooks.controller.js';
 
 @Module({
@@ -29,6 +30,7 @@ import { WebhooksController } from './webhooks.controller.js';
     OrdersService,
     TicketsService,
     PayoutsService,
+    VenueToolsService,
     {
       provide: PAYMENTS_GATEWAY,
       inject: [ConfigService],

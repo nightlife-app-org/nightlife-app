@@ -48,24 +48,29 @@ export class TiersService {
   ) {}
 
   /** Tiers for an event the caller is allowed to see. */
-  async listForEvent(eventId: string, viewer?: AuthUser): Promise<TierView[]> {
+  async listForEvent(
+    eventId: string,
+    viewer?: AuthUser,
+  ): Promise<(TierView & { capacity?: number; sold?: number })[]> {
     const event = await this.events.findOne({
       where: { id: eventId },
       relations: { venue: true },
     });
+    if (!event) throw new NotFoundException('Event not found');
     const isPublic =
-      event && event.status !== 'draft' && event.venue.status === 'approved';
-    if (
-      !event ||
-      (!isPublic && !(await this.venues.canManage(event.venueId, viewer)))
-    ) {
-      throw new NotFoundException('Event not found');
-    }
+      event.status !== 'draft' && event.venue.status === 'approved';
+    const isManager = await this.venues.canManage(event.venueId, viewer);
+    if (!isPublic && !isManager) throw new NotFoundException('Event not found');
     const rows = await this.tiers.find({
       where: { eventId },
       order: { sortOrder: 'ASC', createdAt: 'ASC' },
     });
-    return rows.map((t) => presentTier(t));
+    // Venue staff also see capacity and sales; the public sees availability.
+    return rows.map((t) =>
+      isManager
+        ? { ...presentTier(t), capacity: t.capacity, sold: t.sold }
+        : presentTier(t),
+    );
   }
 
   async create(

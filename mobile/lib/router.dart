@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import 'features/events/event_detail_screen.dart';
 import 'features/events/tonight_screen.dart';
+import 'features/manage/door/door_scanner_screen.dart';
+import 'features/manage/manage_screens.dart';
 import 'features/profile/auth_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/saved/saved_screen.dart';
@@ -40,6 +42,39 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/venues/:idOrSlug',
         builder: (_, s) =>
             VenueDetailScreen(idOrSlug: s.pathParameters['idOrSlug']!),
+      ),
+      GoRoute(
+        path: '/manage',
+        builder: (_, _) => const ManageHomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'venues/:venueId',
+            builder: (_, s) =>
+                ManageVenueScreen(venueId: s.pathParameters['venueId']!),
+            routes: [
+              GoRoute(
+                path: 'new-event',
+                builder: (_, s) =>
+                    EventFormScreen(venueId: s.pathParameters['venueId']!),
+              ),
+              GoRoute(
+                path: 'events/:eventId',
+                builder: (_, s) => ManageEventScreen(
+                  venueId: s.pathParameters['venueId']!,
+                  eventId: s.pathParameters['eventId']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'door',
+                    builder: (_, s) => DoorScannerScreen(
+                      eventId: s.pathParameters['eventId']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/auth',

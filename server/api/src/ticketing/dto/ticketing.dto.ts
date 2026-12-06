@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsDate,
+  IsIn,
   IsInt,
   IsISO4217CurrencyCode,
   IsNumber,
@@ -97,4 +98,24 @@ export class CheckInDto {
   @IsString()
   @Length(8, 64)
   code: string;
+}
+
+export class SyncCheckInsDto {
+  @ApiProperty({
+    type: [String],
+    description: 'Codes scanned while offline, oldest first',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
+  @IsString({ each: true })
+  @Length(8, 64, { each: true })
+  codes: string[];
+}
+
+export class ManageEventsQueryDto {
+  @ApiPropertyOptional({ enum: ['upcoming', 'past'], default: 'upcoming' })
+  @IsOptional()
+  @IsIn(['upcoming', 'past'])
+  scope: 'upcoming' | 'past' = 'upcoming';
 }

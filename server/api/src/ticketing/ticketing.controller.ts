@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators.js';
@@ -14,12 +15,15 @@ import {
   CheckInDto,
   CreateOrderDto,
   CreateTierDto,
+  ManageEventsQueryDto,
+  SyncCheckInsDto,
   UpdateTierDto,
 } from './dto/ticketing.dto.js';
 import { OrdersService } from './orders.service.js';
 import { PayoutsService } from './payouts.service.js';
 import { TicketsService } from './tickets.service.js';
 import { TiersService } from './tiers.service.js';
+import { VenueToolsService } from './venue-tools.service.js';
 
 @ApiTags('ticketing')
 @ApiBearerAuth()
@@ -30,6 +34,7 @@ export class TicketingController {
     private readonly orders: OrdersService,
     private readonly tickets: TicketsService,
     private readonly payouts: PayoutsService,
+    private readonly tools: VenueToolsService,
   ) {}
 
   // Ticket types -------------------------------------------------------------
@@ -110,6 +115,33 @@ export class TicketingController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.tickets.checkIn(eventId, dto.code, user);
+  }
+
+  @Post('events/:eventId/check-ins/sync')
+  @HttpCode(200)
+  syncCheckIns(
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body() dto: SyncCheckInsDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tools.syncCheckIns(eventId, dto.codes, user);
+  }
+
+  @Get('events/:eventId/door-list')
+  doorList(
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tools.doorList(eventId, user);
+  }
+
+  @Get('venues/:id/manage/events')
+  manageEvents(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: ManageEventsQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tools.events(id, q.scope, user);
   }
 
   @Get('events/:eventId/door-stats')
