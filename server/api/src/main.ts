@@ -1,27 +1,15 @@
+import './load-env.js';
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
+import type { Env } from './config/env.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  
-  // Enable CORS for frontend communication
-  app.enableCors({
-    origin: ['http://localhost:3000', 'http://localhost:8080'], // Add Flutter/React URLs
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
-  });
-
-  // Enable validation
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-
-  await app.listen(process.env.PORT ?? 3000);
-  console.log(`API running on http://localhost:${process.env.PORT ?? 3000}`);
-}
-bootstrap();
+const app = await NestFactory.create(AppModule);
+configureApp(app);
+const port = app
+  .get<ConfigService<Env, true>>(ConfigService)
+  .get('PORT', { infer: true });
+await app.listen(port, '0.0.0.0');
+new Logger('Bootstrap').log(`API listening on :${port} (docs at /api/docs)`);

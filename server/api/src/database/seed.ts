@@ -1,57 +1,140 @@
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../app.module';
-import { ClubsService } from '../clubs/clubs.service';
+// Seeds an admin, a venue owner and sample venues/events in Asunción.
+//   npm run build && npm run seed
+import '../load-env.js';
+import { DataSource } from 'typeorm';
+import { hashPassword } from '../auth/password.js';
+import { validateEnv } from '../config/env.js';
+import { Event } from '../events/event.entity.js';
+import { User } from '../users/user.entity.js';
+import { VenueMember } from '../venues/entities/venue-member.entity.js';
+import { VenueOpeningHours } from '../venues/entities/venue-opening-hours.entity.js';
+import { Venue } from '../venues/entities/venue.entity.js';
+import { buildTypeOrmOptions } from './typeorm.options.js';
 
-async function seed() {
-  const app = await NestFactory.createApplicationContext(AppModule);
-  const clubsService = app.get(ClubsService);
+const env = validateEnv(process.env);
+if (env.NODE_ENV === 'production') {
+  throw new Error('Refusing to seed a production database');
+}
+const db = await new DataSource(buildTypeOrmOptions(env)).initialize();
 
-  const sampleClubs = [
-    {
-      name: 'Club LUX',
-      description: 'Premier nightclub with world-class DJs and VIP experience',
-      address: 'Av. Mariscal López 1234, Asunción',
-      latitude: -25.2637,
-      longitude: -57.5759,
-      imageUrl: 'https://example.com/club-lux.jpg',
-      phone: '+595 21 123-4567',
-      openTime: '22:00',
-      closeTime: '06:00',
-    },
-    {
-      name: 'Neon Nights',
-      description: 'Electronic music paradise with immersive light shows',
-      address: 'Av. España 567, Asunción',
-      latitude: -25.2808,
-      longitude: -57.6394,
-      imageUrl: 'https://example.com/neon-nights.jpg',
-      phone: '+595 21 234-5678',
-      openTime: '21:30',
-      closeTime: '05:30',
-    },
-    {
-      name: 'Rooftop Paradise',
-      description: 'Open-air rooftop club with stunning city views',
-      address: 'Av. Aviadores del Chaco 890, Asunción',
-      latitude: -25.2913,
-      longitude: -57.6083,
-      imageUrl: 'https://example.com/rooftop-paradise.jpg',
-      phone: '+595 21 345-6789',
-      openTime: '20:00',
-      closeTime: '04:00',
-    },
-  ];
+const password = await hashPassword('nightlife-dev-password');
+const users = db.getRepository(User);
+const upsertUser = async (
+  email: string,
+  displayName: string,
+  role: 'user' | 'admin',
+) =>
+  (await users.findOneBy({ email })) ??
+  users.save(
+    users.create({
+      email,
+      displayName,
+      role,
+      passwordHash: password,
+      dateOfBirth: '1995-01-01',
+    }),
+  );
 
-  for (const clubData of sampleClubs) {
-    await clubsService.create(clubData);
-    console.log(`Created club: ${clubData.name}`);
-  }
+await upsertUser('admin@nightlife.dev', 'Admin', 'admin');
+const owner = await upsertUser('owner@nightlife.dev', 'Venue Owner', 'user');
 
-  console.log('Seeding completed!');
-  await app.close();
+const weekend = (opensAt: string, closesAt: string) =>
+  [4, 5, 6].map((dayOfWeek) => ({ dayOfWeek, opensAt, closesAt }));
+
+const venues = [
+  {
+    slug: 'club-lux',
+    name: 'Club LUX',
+    genres: ['house', 'techno'],
+    description: 'Premier nightclub with world-class DJs and a VIP mezzanine.',
+    address: 'Av. Mariscal López 1234',
+    lat: -25.2637,
+    lng: -57.5759,
+    cover:
+      'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?w=1200',
+    hours: weekend('23:00', '06:00'),
+  },
+  {
+    slug: 'neon-nights',
+    name: 'Neon Nights',
+    genres: ['techno', 'electro'],
+    description: 'Warehouse-style electronic club with an immersive light rig.',
+    address: 'Av. España 567',
+    lat: -25.2808,
+    lng: -57.6394,
+    cover:
+      'https://images.unsplash.com/photo-1571266028243-d220c9c3b2d2?w=1200',
+    hours: weekend('22:30', '05:30'),
+  },
+  {
+    slug: 'rooftop-paradise',
+    name: 'Rooftop Paradise',
+    genres: ['reggaeton', 'pop'],
+    description: 'Open-air rooftop with city views and sunset sessions.',
+    address: 'Av. Aviadores del Chaco 890',
+    lat: -25.2913,
+    lng: -57.6083,
+    cover:
+      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1200',
+    hours: weekend('20:00', '04:00'),
+  },
+];
+
+for (const v of venues) {
+  if (await db.getRepository(Venue).existsBy({ slug: v.slug })) continue;
+  await db.transaction(async (tx) => {
+    const venue = await tx.save(
+      tx.create(Venue, {
+        slug: v.slug,
+        name: v.name,
+        description: v.description,
+        address: v.address,
+        city: 'Asunción',
+        countryCode: 'PY',
+        timezone: 'America/Asuncion',
+        location: { type: 'Point', coordinates: [v.lng, v.lat] },
+        coverImageUrl: v.cover,
+        genres: v.genres,
+        minAge: 18,
+        status: 'approved',
+      }),
+    );
+    await tx.save(
+      v.hours.map((h) =>
+        tx.create(VenueOpeningHours, { ...h, venueId: venue.id }),
+      ),
+    );
+    await tx.save(
+      tx.create(VenueMember, {
+        venueId: venue.id,
+        userId: owner.id,
+        role: 'owner',
+      }),
+    );
+    for (let d = 0; d < 3; d++) {
+      const startsAt = new Date();
+      startsAt.setUTCDate(startsAt.getUTCDate() + d * 2);
+      startsAt.setUTCHours(2, 0, 0, 0); // 23:00 in Asunción (UTC-3)
+      await tx.save(
+        tx.create(Event, {
+          venueId: venue.id,
+          title: `${v.name} ${['Opening Night', 'Saturday Session', 'Late Edition'][d]}`,
+          description: 'Sample event created by the seed script.',
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + 6 * 3600_000),
+          genres: v.genres,
+          lineup: ['Resident DJ', 'Guest DJ'],
+          priceFrom: '50000.00',
+          currency: 'PYG',
+          status: 'published',
+        }),
+      );
+    }
+  });
+  console.log(`Seeded ${v.name}`);
 }
 
-seed().catch((error) => {
-  console.error('Seeding failed:', error);
-  process.exit(1);
-});
+await db.destroy();
+console.log(
+  'Seed complete. Dev logins: admin@nightlife.dev / owner@nightlife.dev, password nightlife-dev-password',
+);
