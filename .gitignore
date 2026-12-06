@@ -1,6 +1,6 @@
 # Miscellaneous
 *.class
-*.lock
+# lockfiles are committed (pubspec.lock, package-lock.json)
 *.log
 *.pyc
 *.swp

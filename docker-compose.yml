@@ -1,0 +1,32 @@
+# Local stack: Postgres + PostGIS and the API.
+#   docker compose up -d db          # database only (run the API with npm run start:dev)
+#   docker compose up --build        # everything
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: nightlife
+    ports: ['5432:5432']
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./server/api
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://postgres:postgres@db:5432/nightlife
+      JWT_ACCESS_SECRET: local-dev-access-secret-change-me-0000000000
+      JWT_REFRESH_SECRET: local-dev-refresh-secret-change-me-000000000
+      SWAGGER_ENABLED: 'true'
+    command: sh -c "node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && node dist/main.js"
+    ports: ['3000:3000']
+
+volumes:
+  db-data:

@@ -1,16 +1,14 @@
-# mobile
+# Nightlife mobile app
 
-A new Flutter project.
+Flutter 3.50 (Dart 3.14). Dark-first design system in `lib/core/theme/`.
 
-## Getting Started
+```
+lib/
+  core/       config, API client (auth + token refresh), auth state, theme tokens, shared widgets
+  features/   events (Tonight, event page), venues (Explore, venue page), tickets, saved, profile, shell
+  router.dart go_router with a 5-tab shell and deep-linkable detail pages
+```
 
-This project is a starting point for a Flutter application.
+Run against a local API: `flutter run` (Android emulator reaches the host at 10.0.2.2). Point elsewhere with `--dart-define=API_BASE_URL=...`.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Release signing on Android reads `android/key.properties` (not committed).
