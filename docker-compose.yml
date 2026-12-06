@@ -25,7 +25,7 @@ services:
       JWT_ACCESS_SECRET: local-dev-access-secret-change-me-0000000000
       JWT_REFRESH_SECRET: local-dev-refresh-secret-change-me-000000000
       SWAGGER_ENABLED: 'true'
-    command: sh -c "node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && node dist/main.js"
+    command: sh -c "node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && node --import ./dist/instrument.js dist/main.js"
     ports: ['3000:3000']
 
 volumes:

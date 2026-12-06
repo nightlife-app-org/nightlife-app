@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/location.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
 import 'venue_card.dart';
+import 'venues_map.dart';
 import 'venues_repository.dart';
 
 const _genres = [
@@ -42,14 +44,48 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
+  bool _locating = false;
+
+  Future<void> _toggleNearMe() async {
+    final ctrl = ref.read(exploreFilterProvider.notifier);
+    if (ref.read(exploreFilterProvider).near != null) {
+      ctrl.setNear(null);
+      return;
+    }
+    setState(() => _locating = true);
+    try {
+      ctrl.setNear(await ref.read(locationServiceProvider).current());
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final filter = ref.watch(exploreFilterProvider);
     final venues = ref.watch(exploreVenuesProvider);
+    final view = ref.watch(exploreViewProvider);
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Explore', style: t.headlineMedium)),
+      appBar: AppBar(
+        title: Text('Explore', style: t.headlineMedium),
+        actions: [
+          IconButton(
+            tooltip: view == ExploreView.list ? 'Show map' : 'Show list',
+            onPressed: () => ref.read(exploreViewProvider.notifier).toggle(),
+            icon: Icon(
+              view == ExploreView.list ? Icons.map_outlined : Icons.view_list,
+            ),
+          ),
+          const SizedBox(width: NSpace.sm),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -73,24 +109,40 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: NSpace.lg),
-              itemCount: _genres.length,
+              itemCount: _genres.length + 1,
               separatorBuilder: (_, _) => const SizedBox(width: NSpace.sm),
-              itemBuilder: (_, i) => FilterChip(
-                label: Text(_genres[i]),
-                selected: filter.genre == _genres[i],
-                onSelected: (_) => ref
-                    .read(exploreFilterProvider.notifier)
-                    .toggleGenre(_genres[i]),
-              ),
+              itemBuilder: (_, i) => i == 0
+                  ? FilterChip(
+                      avatar: _locating
+                          ? const SizedBox.square(
+                              dimension: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.near_me, size: 16),
+                      label: const Text('Near me'),
+                      selected: filter.near != null,
+                      onSelected: _locating ? null : (_) => _toggleNearMe(),
+                    )
+                  : FilterChip(
+                      label: Text(_genres[i - 1]),
+                      selected: filter.genre == _genres[i - 1],
+                      onSelected: (_) => ref
+                          .read(exploreFilterProvider.notifier)
+                          .toggleGenre(_genres[i - 1]),
+                    ),
             ),
           ),
           const SizedBox(height: NSpace.md),
           Expanded(
             child: switch (venues) {
+              AsyncData(:final value) when view == ExploreView.map => VenuesMap(
+                venues: value,
+                userLocation: filter.near,
+              ),
               AsyncData(:final value) when value.isEmpty => const EmptyState(
                 icon: Icons.search_off,
                 title: 'No venues found',
-                message: 'Try another search or clear the genre filter.',
+                message: 'Try another search, or clear the filters.',
               ),
               AsyncData(:final value) => ListView.separated(
                 padding: const EdgeInsets.fromLTRB(

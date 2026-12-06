@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
@@ -34,7 +35,7 @@ class TonightScreen extends ConsumerWidget {
               title: Text('Tonight', style: t.headlineMedium),
             ),
             ...switch (tonight) {
-              AsyncData(:final value) when value.isEmpty => [
+              AsyncData(:final value) when value.events.isEmpty => [
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: NSpace.xl),
@@ -46,7 +47,13 @@ class TonightScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              AsyncData(:final value) => [_list(value)],
+              AsyncData(:final value) => [
+                if (value.cachedAt != null)
+                  SliverToBoxAdapter(
+                    child: _OfflineBanner(savedAt: value.cachedAt!),
+                  ),
+                _list(value.events),
+              ],
               AsyncError(:final error) => [
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -93,6 +100,35 @@ class TonightScreen extends ConsumerWidget {
       itemCount: events.length,
       separatorBuilder: (_, _) => const SizedBox(height: NSpace.lg),
       itemBuilder: (_, i) => EventCard(event: events[i]),
+    ),
+  );
+}
+
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.savedAt});
+  final DateTime savedAt;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(NSpace.lg, NSpace.sm, NSpace.lg, 0),
+    padding: const EdgeInsets.all(NSpace.md),
+    decoration: BoxDecoration(
+      color: NColors.warning.withValues(alpha: 0.12),
+      border: Border.all(color: NColors.warning.withValues(alpha: 0.5)),
+      borderRadius: const BorderRadius.all(NRadius.md),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.cloud_off, color: NColors.warning, size: 20),
+        const SizedBox(width: NSpace.sm),
+        Expanded(
+          child: Text(
+            'You\'re offline. Showing the feed saved at '
+            '${DateFormat.Hm().format(savedAt)}.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
     ),
   );
 }
