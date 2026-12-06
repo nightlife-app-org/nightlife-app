@@ -39,3 +39,11 @@ services:
         sync: false # set in the dashboard once the Sentry project exists
       - key: SENTRY_ENVIRONMENT
         value: staging
+      - key: PUBLIC_API_URL
+        value: https://nightlife-api-staging.onrender.com # update if Render picks another host
+      - key: STRIPE_SECRET_KEY
+        sync: false # Stripe test-mode key (sk_test_...); paid tickets stay off until set
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false # from the Stripe webhook endpoint pointing at /api/v1/webhooks/stripe
+      - key: PLATFORM_FEE_PERCENT
+        value: "5"

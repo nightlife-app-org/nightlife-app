@@ -27,6 +27,8 @@ dependencies:
   latlong2: ^0.10.1
   sentry_flutter: ^10.7.0
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:

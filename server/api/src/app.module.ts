@@ -11,6 +11,7 @@ import { validateEnv, type Env } from './config/env.js';
 import { buildTypeOrmOptions } from './database/typeorm.options.js';
 import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
+import { TicketingModule } from './ticketing/ticketing.module.js';
 import { UsersModule } from './users/users.module.js';
 import { VenuesModule } from './venues/venues.module.js';
 
@@ -46,6 +47,7 @@ import { VenuesModule } from './venues/venues.module.js';
     UsersModule,
     VenuesModule,
     EventsModule,
+    TicketingModule,
   ],
   controllers: [HealthController],
   providers: [

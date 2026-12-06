@@ -35,6 +35,25 @@ export const envSchema = z.object({
     z.url().optional(),
   ),
   SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
+  /** Base URL the API is reachable at, for payment redirect pages. */
+  PUBLIC_API_URL: z.url().default('http://localhost:3000'),
+  /** Deep-link scheme of the mobile app (nightlife://tickets). */
+  APP_SCHEME: z
+    .string()
+    .regex(/^[a-z][a-z0-9+.-]*$/)
+    .default('nightlife'),
+  STRIPE_SECRET_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().startsWith('sk_').optional(),
+  ),
+  STRIPE_WEBHOOK_SECRET: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().startsWith('whsec_').optional(),
+  ),
+  /** Buyer-paid platform fee, percent of the ticket subtotal. */
+  PLATFORM_FEE_PERCENT: z.coerce.number().min(0).max(30).default(5),
+  /** How long a pending order holds its tickets. Stripe's minimum is 30. */
+  ORDER_HOLD_MINUTES: z.coerce.number().int().min(30).max(1440).default(30),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
   THROTTLE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
 });

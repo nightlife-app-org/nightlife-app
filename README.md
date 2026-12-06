@@ -59,6 +59,14 @@ cd mobile && flutter analyze && flutter test
 | PATCH | `/api/v1/venues/:id/status` | Admin approves or suspends |
 | GET | `/api/v1/events` (`from`, `to`, `city`, `venueId`, `genres`, near, cursor), `/events/:id` | Public, published only |
 | POST, PATCH | `/api/v1/venues/:venueId/events`, `/events/:id` | Venue owners and staff |
+| GET, POST | `/api/v1/events/:eventId/tiers`; PATCH `/tiers/:id` | Public list / venue owners and staff manage |
+| POST | `/api/v1/orders` | Signed in. Holds stock for 30 min; free tiers confirm at once, paid ones return a Stripe Checkout URL |
+| GET, POST | `/api/v1/orders/:id`, `/orders/:id/cancel` | Buyer |
+| POST | `/api/v1/orders/:id/refund` | Venue owner or admin (refunds, voids tickets, restocks) |
+| GET | `/api/v1/me/tickets` | Signed in (QR codes) |
+| POST, GET | `/api/v1/events/:eventId/check-ins`, `/events/:eventId/door-stats` | Venue staff at the door |
+| GET, POST | `/api/v1/venues/:id/payouts`, `/venues/:id/payouts/onboarding` | Venue owners (Stripe Connect Express) |
+| POST | `/api/v1/webhooks/stripe` | Stripe only (signature checked) |
 | GET | `/api/v1/health` | Public |
 
 ## Configuration
@@ -68,6 +76,15 @@ cd mobile && flutter analyze && flutter test
 | `SENTRY_DSN` | API env, app `--dart-define` | Error tracking; off when empty. No user info, headers, bodies or query strings are sent |
 | `MAP_TILE_URL`, `MAP_TILES_DARK`, `MAP_ATTRIBUTION` | app `--dart-define` | Map tiles. The OpenStreetMap default is for development only; use a hosted dark style (Mapbox, Stadia, MapTiler) in production |
 | `API_BASE_URL` | app `--dart-define` | API location |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | API env | Paid tickets. Use test-mode keys (`sk_test_`, `whsec_`) until launch; empty = only free tickets |
+| `PLATFORM_FEE_PERCENT`, `ORDER_HOLD_MINUTES` | API env | Service fee added on top of the ticket price (default 5%), and how long unpaid orders hold stock (min 30, Stripe's floor) |
+| `PUBLIC_API_URL`, `APP_SCHEME` | API env | Where Stripe sends the browser back, and the deep link (`nightlife://app/...`) those pages open |
+
+### Ticketing
+
+Money is charged on the platform's Stripe account and sent to the venue's connected Express account (destination charges), with the service fee kept as the application fee. Stock is reserved when the order is created, released when checkout expires or is cancelled, and tickets are only issued from the signed `checkout.session.completed` webhook. To try it locally: `stripe listen --forward-to localhost:3000/api/v1/webhooks/stripe`, put the printed `whsec_` and your `sk_test_` key in `.env`, onboard a seeded venue via `POST /venues/:id/payouts/onboarding`, and pay with card `4242 4242 4242 4242`. Seeded events have a free Guest list tier that works without any keys.
+
+Stripe can only onboard and pay out to venues in [its supported countries](https://docs.stripe.com/connect/cross-border-payouts), which did not include Paraguay as of December 2026, so the payment provider sits behind a `PaymentsGateway` interface and can be swapped (for example to a local processor) without touching orders or tickets.
 
 ## Deployment
 

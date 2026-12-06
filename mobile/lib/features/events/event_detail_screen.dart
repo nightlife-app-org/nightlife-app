@@ -9,6 +9,7 @@ import '../../core/widgets/badges.dart';
 import '../../core/widgets/cover_image.dart';
 import '../../core/widgets/save_button.dart';
 import '../../core/widgets/states.dart';
+import '../tickets/buy_tickets_sheet.dart';
 import 'event.dart';
 import 'events_repository.dart';
 
@@ -125,16 +126,7 @@ class _EventView extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(NSpace.lg),
-        child: FilledButton(
-          // Ticket checkout (Stripe) lands in roadmap phase 3.
-          onPressed: null,
-          child: Text(
-            'Tickets on sale soon · ${Fmt.price(event.priceFrom, event.currency)}',
-          ),
-        ),
-      ),
+      bottomNavigationBar: TicketsCta(event: event),
     );
   }
 }

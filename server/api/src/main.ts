@@ -6,7 +6,8 @@ import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import type { Env } from './config/env.js';
 
-const app = await NestFactory.create(AppModule);
+// rawBody: Stripe webhook signatures are computed over the exact bytes.
+const app = await NestFactory.create(AppModule, { rawBody: true });
 configureApp(app);
 const port = app
   .get<ConfigService<Env, true>>(ConfigService)

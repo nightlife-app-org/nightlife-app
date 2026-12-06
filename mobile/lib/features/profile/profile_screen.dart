@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
+import '../tickets/ticketing.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -61,7 +62,10 @@ class ProfileScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Sign out'),
-              onTap: () => ref.read(authControllerProvider.notifier).logout(),
+              onTap: () async {
+                await ref.read(ticketsCacheProvider).clear();
+                await ref.read(authControllerProvider.notifier).logout();
+              },
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: NColors.danger),
@@ -108,6 +112,7 @@ class ProfileScreen extends ConsumerWidget {
     if (ok != true) return;
     try {
       await ref.read(authControllerProvider.notifier).deleteAccount();
+      await ref.read(ticketsCacheProvider).clear();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

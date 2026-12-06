@@ -72,6 +72,14 @@ export class Venue {
   })
   status: VenueStatus;
 
+  /** Stripe Connect account that receives ticket revenue. */
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  stripeAccountId: string | null;
+
+  /** True once Stripe says the account can accept payments. */
+  @Column({ type: 'boolean', default: false })
+  chargesEnabled: boolean;
+
   @OneToMany(() => VenueOpeningHours, (h) => h.venue, { cascade: true })
   openingHours: Relation<VenueOpeningHours>[];
 
