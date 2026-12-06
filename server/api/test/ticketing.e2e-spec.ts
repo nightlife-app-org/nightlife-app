@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import { hashTicketCode } from '../src/ticketing/venue-tools.service.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import {
@@ -316,6 +317,72 @@ describe('Ticketing (e2e)', () => {
       .set(auth(owner))
       .expect(200);
     expect(stats.body).toEqual({ issued: 4, checkedIn: 1 });
+
+    // --- venue tools: offline door list, sync, dashboard
+    const doorList = await http
+      .get(`/api/v1/events/${eventId}/door-list`)
+      .set(auth(owner))
+      .expect(200);
+    expect(doorList.body.tickets).toHaveLength(4);
+    expect(JSON.stringify(doorList.body)).not.toContain(code);
+    expect(
+      doorList.body.tickets.filter(
+        (t: { codeHash: string }) => t.codeHash === hashTicketCode(code),
+      ),
+    ).toMatchObject([{ status: 'checked_in', tierName: 'General' }]);
+    await http
+      .get(`/api/v1/events/${eventId}/door-list`)
+      .set(auth(other))
+      .expect(403);
+
+    const offlineCode = mine.body.find(
+      (t: { code: string; tierName: string }) =>
+        t.tierName === 'General' && t.code !== code,
+    ).code;
+    const synced = await http
+      .post(`/api/v1/events/${eventId}/check-ins/sync`)
+      .set(auth(owner))
+      .send({ codes: [offlineCode, code, 'zzzzzzzzzz'] })
+      .expect(200);
+    expect(
+      synced.body.results.map((r: { result: string }) => r.result),
+    ).toEqual(['admitted', 'already_checked_in', 'not_found']);
+
+    const dashboard = await http
+      .get(`/api/v1/venues/${venueId}/manage/events`)
+      .set(auth(owner))
+      .expect(200);
+    expect(dashboard.body[0]).toMatchObject({
+      id: eventId,
+      stats: {
+        issued: 4,
+        checkedIn: 2,
+        sales: [{ currency: 'PYG', gross: 100000, orders: 2 }],
+      },
+    });
+    await http
+      .get(`/api/v1/venues/${venueId}/manage/events?scope=past`)
+      .set(auth(owner))
+      .expect(200)
+      .expect([]);
+    await http
+      .get(`/api/v1/venues/${venueId}/manage/events`)
+      .set(auth(other))
+      .expect(403);
+
+    const staffTiers = await http
+      .get(`/api/v1/events/${eventId}/tiers`)
+      .set(auth(owner))
+      .expect(200);
+    expect(staffTiers.body[1]).toMatchObject({ capacity: 3, sold: 2 });
+    const publicTiers = await http.get(`/api/v1/events/${eventId}/tiers`);
+    expect(publicTiers.body[1].sold).toBeUndefined();
+
+    const myVenues = await http
+      .get('/api/v1/venues/mine')
+      .set(auth(owner))
+      .expect(200);
+    expect(myVenues.body).toMatchObject([{ id: venueId, myRole: 'owner' }]);
 
     // --- an abandoned checkout gives its ticket back
     const abandoned = await http

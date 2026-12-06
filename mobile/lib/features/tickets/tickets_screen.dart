@@ -249,10 +249,12 @@ class _TicketQrScreenState extends State<TicketQrScreen> {
             ),
             const SizedBox(height: NSpace.sm),
             SelectableText(
-              ticket.code.substring(0, 8).toUpperCase(),
-              style: t.titleMedium?.copyWith(
+              // Full code, for the door to type in if the QR won't scan.
+              ticket.code,
+              style: t.bodyLarge?.copyWith(
                 color: Colors.black54,
-                letterSpacing: 4,
+                fontFamily: 'monospace',
+                letterSpacing: 1,
               ),
               textAlign: TextAlign.center,
             ),

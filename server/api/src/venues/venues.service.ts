@@ -95,19 +95,20 @@ export class VenuesService {
   }
 
   /** Venues the user owns or staffs, any status. */
-  async listMine(userId: string): Promise<VenueView[]> {
-    const rows = await this.venues
-      .createQueryBuilder('v')
-      .innerJoin(
-        VenueMember,
-        'm',
-        'm.venue_id = v.id AND m.user_id = :userId',
-        { userId },
-      )
-      .orderBy('v.name', 'ASC')
-      .getMany();
+  async listMine(
+    userId: string,
+  ): Promise<(VenueView & { myRole: VenueMemberRole })[]> {
+    const members = await this.members.find({
+      where: { userId },
+    });
+    if (!members.length) return [];
+    const roles = new Map(members.map((m) => [m.venueId, m.role]));
+    const rows = await this.venues.find({
+      where: { id: In([...roles.keys()]) },
+      order: { name: 'ASC' },
+    });
     await this.attachHours(rows);
-    return rows.map((v) => presentVenue(v));
+    return rows.map((v) => ({ ...presentVenue(v), myRole: roles.get(v.id)! }));
   }
 
   async get(idOrSlug: string, viewer?: AuthUser): Promise<VenueView> {

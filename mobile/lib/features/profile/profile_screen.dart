@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
+import '../manage/manage_repository.dart';
 import '../tickets/ticketing.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -59,6 +60,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: NSpace.xl),
             const Divider(),
+            const _VenueToolsTile(),
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Sign out'),
@@ -119,5 +121,25 @@ class ProfileScreen extends ConsumerWidget {
             .showSnackBar(SnackBar(content: Text('$e')));
       }
     }
+  }
+}
+
+/// Shown only to people who own or work at a venue.
+class _VenueToolsTile extends ConsumerWidget {
+  const _VenueToolsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final venues = ref.watch(myVenuesProvider).value ?? const [];
+    if (venues.isEmpty) return const SizedBox.shrink();
+    return ListTile(
+      leading: const Icon(Icons.storefront_outlined, color: NColors.accent),
+      title: const Text('Venue tools'),
+      subtitle: Text(
+        venues.length == 1 ? venues.first.name : '${venues.length} venues',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push('/manage'),
+    );
   }
 }
