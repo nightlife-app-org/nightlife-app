@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/token_store.dart';
 import '../config.dart';
+import '../demo/demo_api.dart';
 
-final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
+final tokenStoreProvider = Provider<TokenStore>(
+  (ref) => AppConfig.demoMode ? MemoryTokenStore() : TokenStore(),
+);
 
 /// Called when a refresh fails so the app can drop to signed-out.
 final sessionExpiredProvider = Provider<void Function()>((ref) => () {});
@@ -20,6 +23,7 @@ final dioProvider = Provider<Dio>((ref) {
       headers: {'accept': 'application/json'},
     ),
   );
+  if (AppConfig.demoMode) dio.interceptors.add(DemoInterceptor());
   dio.interceptors.add(
     AuthInterceptor(
       dio: dio,

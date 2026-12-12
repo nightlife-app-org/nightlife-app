@@ -29,6 +29,12 @@ class CoverImage extends StatelessWidget {
       children: [
         if (url == null)
           placeholder
+        else if (url!.startsWith('asset://'))
+          Image.asset(
+            url!.substring('asset://'.length),
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder,
+          )
         else
           CachedNetworkImage(
             imageUrl: url!,

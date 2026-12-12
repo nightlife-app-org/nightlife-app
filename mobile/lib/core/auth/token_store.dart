@@ -43,3 +43,18 @@ class TokenStore {
     await _storage.delete(key: _refresh);
   }
 }
+
+/// Keeps tokens in memory only. Used by the web demo, where the sample
+/// session should end when the tab closes.
+class MemoryTokenStore extends TokenStore {
+  Tokens? _tokens;
+
+  @override
+  Future<Tokens?> read() async => _tokens;
+
+  @override
+  Future<void> write(Tokens tokens) async => _tokens = tokens;
+
+  @override
+  Future<void> clear() async => _tokens = null;
+}

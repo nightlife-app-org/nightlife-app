@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/api/api_client.dart';
@@ -9,6 +10,8 @@ import 'core/theme/app_theme.dart';
 import 'router.dart';
 
 Future<void> main() async {
+  // Fonts ship in assets/google_fonts, so never fetch them at runtime.
+  GoogleFonts.config.allowRuntimeFetching = false;
   final app = ProviderScope(
     overrides: [
       // When a token refresh fails, drop the app to signed-out.
@@ -46,6 +49,18 @@ class NightlifeApp extends ConsumerWidget {
     darkTheme: buildDarkTheme(),
     themeMode: ThemeMode.dark,
     routerConfig: ref.watch(routerProvider),
+    // The demo is a phone app shown in a browser: keep it phone-width.
+    builder: AppConfig.demoMode
+        ? (context, child) => ColoredBox(
+            color: const Color(0xFF050508),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: child,
+              ),
+            ),
+          )
+        : null,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     supportedLocales: const [Locale('es'), Locale('en')],
   );

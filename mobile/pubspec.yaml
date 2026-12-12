@@ -40,3 +40,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Bundled so text renders without fetching fonts at runtime.
+    - assets/google_fonts/
+    # Cover art for the web demo's sample venues (DEMO_MODE builds).
+    - assets/demo/

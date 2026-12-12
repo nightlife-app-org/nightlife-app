@@ -36,6 +36,10 @@ abstract final class AppConfig {
   static const defaultLat = -25.2867;
   static const defaultLng = -57.6470;
 
+  /// Web demo build: the app answers its own API calls with sample data,
+  /// so it runs with no server (see core/demo/demo_api.dart).
+  static const demoMode = bool.fromEnvironment('DEMO_MODE');
+
   /// Error tracking is off unless a DSN is provided at build time.
   static const sentryDsn = String.fromEnvironment('SENTRY_DSN');
   static const environment = String.fromEnvironment(
